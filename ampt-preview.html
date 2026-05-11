@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMPT — AgriPrice KE Preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --c-brand: #1b5e20;
+      --c-brand-light: #2e7d32;
+      --c-brand-pale: #e8f5e9;
+      --c-accent: #558b2f;
+      --c-danger: #c62828;
+      --c-warn: #856404;
+      --c-warn-pale: #fff3cd;
+      --c-ink: #1a1a1a;
+      --c-ink-2: #444;
+      --c-ink-3: #777;
+      --c-border: #dde3dd;
+      --c-bg: #f5f7f5;
+      --c-surface: #ffffff;
+      --ff-serif: 'Source Serif 4', Georgia, serif;
+      --ff-display: 'Playfair Display', Georgia, serif;
+      --ff-mono: 'IBM Plex Mono', 'Courier New', monospace;
+    }
+
+    body { font-family: var(--ff-serif); background: var(--c-bg); color: var(--c-ink); min-height: 100vh; }
+
+    /* ── Auth screens ── */
+    .auth-wrap {
+      min-height: 100vh; display: flex; align-items: center;
+      justify-content: center; background: #f0f4f0;
+    }
+    .auth-card {
+      background: #fff; border-radius: 8px;
+      box-shadow: 0 2px 16px rgba(0,0,0,.10);
+      padding: 2.5rem 2rem; width: 100%; max-width: 400px;
+    }
+    .brand { text-align: center; margin-bottom: 1.75rem; }
+    .brand h1 { font-size: 1.75rem; font-weight: 700; color: var(--c-brand-light); letter-spacing: -.5px; }
+    .brand p { font-size: .9rem; color: #666; margin-top: .25rem; }
+    .form-group { margin-bottom: 1.1rem; }
+    label { display: block; font-size: .85rem; font-weight: 600; color: #333; margin-bottom: .35rem; font-family: var(--ff-mono); }
+    input[type="email"], input[type="password"], input[type="text"], select {
+      width: 100%; padding: .65rem .85rem; border: 1px solid #ccc;
+      border-radius: 5px; font-size: 1rem; font-family: inherit; transition: border-color .2s;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--c-brand-light); box-shadow: 0 0 0 2px rgba(46,125,50,.12); }
+    .btn {
+      width: 100%; padding: .75rem; background: var(--c-brand-light); color: #fff;
+      border: none; border-radius: 5px; font-size: 1rem; font-weight: 600;
+      cursor: pointer; margin-top: .5rem; font-family: var(--ff-mono); letter-spacing: .5px; transition: background .2s;
+    }
+    .btn:hover { background: var(--c-brand); }
+    .btn-sm { width: auto; padding: .4rem 1rem; font-size: .85rem; margin-top: 0; }
+    .auth-link { text-align: center; margin-top: 1.25rem; font-size: .9rem; color: #555; }
+    .auth-link a { color: var(--c-brand-light); font-weight: 600; text-decoration: none; }
+    .auth-link a:hover { text-decoration: underline; }
+    .demo-hint { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 5px; padding: .65rem .85rem; font-size: .82rem; color: #2e7d32; margin-bottom: 1rem; font-family: var(--ff-mono); }
+
+    /* ── App shell ── */
+    .app { display: none; flex-direction: column; min-height: 100vh; }
+    .app.active { display: flex; }
+
+    /* ── Navbar ── */
+    .navbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--c-brand); color: #fff; padding: 0 2rem; height: 56px; position: sticky; top: 0; z-index: 100;
+    }
+    .navbar__brand { display: flex; align-items: center; gap: .6rem; }
+    .navbar__logo { font-size: 1.4rem; }
+    .navbar__name { font-family: var(--ff-display); font-size: 1.25rem; font-weight: 700; letter-spacing: .5px; }
+    .navbar__tagline { font-family: var(--ff-mono); font-size: .72rem; opacity: .75; margin-left: .3rem; }
+    .navbar__right { display: flex; align-items: center; gap: 1.25rem; }
+    .navbar__user { font-family: var(--ff-mono); font-size: .8rem; opacity: .85; }
+    .navbar__logout {
+      color: #a5d6a7; text-decoration: none; font-family: var(--ff-mono);
+      font-size: .8rem; padding: .3rem .75rem; border: 1px solid #a5d6a7;
+      border-radius: 4px; cursor: pointer; background: none; transition: background .2s;
+    }
+    .navbar__logout:hover { background: rgba(255,255,255,.12); }
+
+    /* ── Page content ── */
+    .page { display: none; flex: 1; }
+    .page.active { display: block; }
+    .main { max-width: 1100px; margin: 2.5rem auto; padding: 0 1.5rem; }
+
+    /* ── Dashboard ── */
+    .welcome { margin-bottom: 2rem; }
+    .welcome h1 { font-family: var(--ff-display); font-size: 2rem; font-weight: 700; color: var(--c-brand); }
+    .welcome p { color: #555; margin-top: .4rem; font-size: 1rem; }
+    .role-badge {
+      display: inline-block; font-family: var(--ff-mono); font-size: .75rem;
+      font-weight: 600; padding: .2rem .65rem; border-radius: 3px; margin-left: .6rem; vertical-align: middle;
+    }
+    .role-ADMIN { background: #ffe0e0; color: #c41e3a; }
+    .role-AGENT { background: #e0f0ff; color: #0066cc; }
+    .role-FARMER { background: var(--c-brand-pale); color: var(--c-brand-light); }
+    .section-title {
+      font-family: var(--ff-mono); font-size: .78rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 1.5px; color: #888;
+      margin-bottom: 1rem; border-bottom: 1px solid #e0e0e0; padding-bottom: .5rem;
+    }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 2.5rem; }
+    .card {
+      background: #fff; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.08);
+      padding: 1.5rem 1.25rem; text-decoration: none; color: inherit;
+      display: flex; flex-direction: column; gap: .5rem;
+      border-left: 4px solid var(--c-brand-light); transition: box-shadow .2s, transform .15s; cursor: pointer;
+    }
+    .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.13); transform: translateY(-2px); }
+    .card__icon { font-size: 1.75rem; }
+    .card__title { font-family: var(--ff-mono); font-size: .9rem; font-weight: 600; color: var(--c-brand); }
+    .card__desc { font-size: .85rem; color: #777; line-height: 1.4; }
+    .card--admin { border-left-color: #c41e3a; }
+    .card--admin .card__title { color: #c41e3a; }
+
+    /* ── Tables ── */
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .page-header h2 { font-family: var(--ff-display); font-size: 1.6rem; color: var(--c-brand); }
+    .table-wrap { background: #fff; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.08); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--c-brand); color: #fff; }
+    th { padding: .85rem 1rem; text-align: left; font-family: var(--ff-mono); font-size: .8rem; font-weight: 600; letter-spacing: .5px; }
+    td { padding: .8rem 1rem; border-bottom: 1px solid #f0f0f0; font-size: .9rem; }
+    tbody tr:hover { background: #fafff9; }
+    tbody tr:last-child td { border-bottom: none; }
+    .badge {
+      display: inline-block; padding: .2rem .6rem; border-radius: 3px;
+      font-family: var(--ff-mono); font-size: .75rem; font-weight: 600;
+    }
+    .badge-up { background: #e8f5e9; color: #2e7d32; }
+    .badge-down { background: #ffebee; color: #c62828; }
+    .badge-stable { background: #f5f5f5; color: #666; }
+
+    /* ── Filters ── */
+    .filters { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .filters select, .filters input { flex: 1; min-width: 150px; padding: .55rem .85rem; border: 1px solid #ccc; border-radius: 5px; font-family: inherit; font-size: .9rem; }
+
+    /* ── Chart placeholder ── */
+    .chart-box { background: #fff; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.08); padding: 1.5rem; margin-bottom: 2rem; }
+    .chart-title { font-family: var(--ff-mono); font-size: .85rem; font-weight: 600; color: #555; margin-bottom: 1rem; }
+    .chart-area { position: relative; height: 220px; }
+    svg.chart { width: 100%; height: 100%; }
+
+    /* ── Alert form ── */
+    .form-card { background: #fff; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.08); padding: 2rem; max-width: 560px; }
+    .form-card .form-group label { font-family: var(--ff-mono); font-size: .82rem; font-weight: 600; margin-bottom: .3rem; }
+    .form-card input, .form-card select { border: 1px solid #ccc; border-radius: 5px; padding: .6rem .85rem; font-size: .95rem; }
+    .form-card .btn { margin-top: 1rem; }
+
+    /* ── Footer ── */
+    footer { text-align: center; padding: 2rem; font-size: .8rem; color: #aaa; font-family: var(--ff-mono); border-top: 1px solid #e8e8e8; margin-top: auto; }
+
+    /* ── Stat cards ── */
+    .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: #fff; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.08); padding: 1.2rem 1.25rem; }
+    .stat-label { font-family: var(--ff-mono); font-size: .75rem; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: .35rem; }
+    .stat-value { font-family: var(--ff-display); font-size: 1.8rem; font-weight: 700; color: var(--c-brand); }
+    .stat-sub { font-size: .8rem; color: #aaa; margin-top: .2rem; }
+
+    /* back link */
+    .back-link { font-family: var(--ff-mono); font-size: .82rem; color: var(--c-brand-light); cursor: pointer; margin-bottom: 1.5rem; display: inline-block; }
+    .back-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     LOGIN SCREEN
+══════════════════════════════════════════════ -->
+<div id="loginScreen" class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand">
+      <h1>⬡ AgriPrice KE</h1>
+      <p>Agricultural Market Price Tracker</p>
+    </div>
+    <div class="demo-hint">
+      🧪 Preview mode — click Sign In with any role below
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="loginEmail" value="farmer@ampt.ke" placeholder="you@example.com" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="loginPassword" value="••••••••" />
+    </div>
+    <div style="display:flex;gap:.5rem;margin-top:.5rem;">
+      <button class="btn" onclick="login('FARMER','Jane Wanjiku')">Sign In as Farmer</button>
+    </div>
+    <div style="display:flex;gap:.5rem;margin-top:.5rem;">
+      <button class="btn" style="background:#0066cc" onclick="login('AGENT','Brian Omondi')">Sign In as Agent</button>
+      <button class="btn" style="background:#c41e3a" onclick="login('ADMIN','Admin User')">Sign In as Admin</button>
+    </div>
+    <div class="auth-link">Don't have an account? <a href="#" onclick="showRegister()">Register here</a></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     REGISTER SCREEN
+══════════════════════════════════════════════ -->
+<div id="registerScreen" class="auth-wrap" style="display:none">
+  <div class="auth-card" style="max-width:420px">
+    <div class="brand">
+      <h1>⬡ AgriPrice KE</h1>
+      <p>Create an account</p>
+    </div>
+    <div class="form-group"><label>Full Name</label><input type="text" placeholder="Jane Wanjiku" /></div>
+    <div class="form-group"><label>Email Address</label><input type="email" placeholder="you@example.com" /></div>
+    <div class="form-group"><label>Password</label><input type="password" placeholder="••••••••" /></div>
+    <div class="form-group">
+      <label>Role</label>
+      <select>
+        <option>FARMER</option>
+        <option>AGENT</option>
+      </select>
+    </div>
+    <button class="btn" onclick="showLogin()">Register &amp; Continue</button>
+    <div class="auth-link">Already have an account? <a href="#" onclick="showLogin()">Sign in</a></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     APP SHELL
+══════════════════════════════════════════════ -->
+<div id="appShell" class="app">
+
+  <nav class="navbar">
+    <div class="navbar__brand">
+      <span class="navbar__logo">⬡</span>
+      <span class="navbar__name">AgriPrice KE</span>
+      <span class="navbar__tagline">Market Price Tracker</span>
+    </div>
+    <div class="navbar__right">
+      <span class="navbar__user" id="navUser"></span>
+      <button class="navbar__logout" onclick="logout()">Sign out</button>
+    </div>
+  </nav>
+
+  <!-- ── DASHBOARD ── -->
+  <div id="pageDashboard" class="page active">
+    <div class="main">
+      <div class="welcome">
+        <h1 id="welcomeTitle">Welcome</h1>
+        <p>Agricultural Market Price Tracker — select a section below to get started.</p>
+      </div>
+
+      <div class="section-title">Prices</div>
+      <div class="cards">
+        <div class="card" onclick="showPage('pagePriceList')">
+          <div class="card__icon">📋</div>
+          <div class="card__title">Price List</div>
+          <div class="card__desc">View all current market prices across regions.</div>
+        </div>
+        <div class="card" onclick="showPage('pageCompare')">
+          <div class="card__icon">⚖️</div>
+          <div class="card__title">Compare Prices</div>
+          <div class="card__desc">Compare a product's price across multiple markets.</div>
+        </div>
+        <div class="card" onclick="showPage('pageTrends')">
+          <div class="card__icon">📈</div>
+          <div class="card__title">Price Trends</div>
+          <div class="card__desc">View historical price trends over a date range.</div>
+        </div>
+        <div class="card agent-only" id="cardPriceEntry" onclick="showPage('pagePriceEntry')" style="display:none">
+          <div class="card__icon">➕</div>
+          <div class="card__title">Enter Price</div>
+          <div class="card__desc">Record today's market price for a product.</div>
+        </div>
+      </div>
+
+      <div class="section-title">Alerts &amp; Reports</div>
+      <div class="cards">
+        <div class="card" onclick="showPage('pageAlerts')">
+          <div class="card__icon">🔔</div>
+          <div class="card__title">Price Alerts</div>
+          <div class="card__desc">Set alerts when prices cross your threshold.</div>
+        </div>
+        <div class="card" onclick="showPage('pageReports')">
+          <div class="card__icon">📊</div>
+          <div class="card__title">Reports</div>
+          <div class="card__desc">Generate weekly and monthly price summaries.</div>
+        </div>
+        <div class="card" onclick="showPage('pageProfile')">
+          <div class="card__icon">👤</div>
+          <div class="card__title">My Profile</div>
+          <div class="card__desc">View and update your account details.</div>
+        </div>
+      </div>
+
+      <div id="adminSection" style="display:none">
+        <div class="section-title">Admin</div>
+        <div class="cards">
+          <div class="card card--admin" onclick="showPage('pageAdminUsers')">
+            <div class="card__icon">👥</div>
+            <div class="card__title">Manage Users</div>
+            <div class="card__desc">View, activate, or deactivate user accounts.</div>
+          </div>
+          <div class="card card--admin" onclick="showPage('pageAdminProducts')">
+            <div class="card__icon">🌾</div>
+            <div class="card__title">Manage Products</div>
+            <div class="card__desc">Add or remove agricultural commodities.</div>
+          </div>
+          <div class="card card--admin" onclick="showPage('pageAdminMarkets')">
+            <div class="card__icon">🏪</div>
+            <div class="card__title">Manage Markets</div>
+            <div class="card__desc">Add or update market locations.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PRICE LIST ── -->
+  <div id="pagePriceList" class="page">
+    <div class="main">
+      <span class="back-link" onclick="showPage('pageDashboard')">← Back to Dashboard</span>
+      <div class="page-header">
+        <h2>📋 Price List</h2>
+      </div>
+      <div class="filters">
+        <select><option>All Regions</option><option>Nairobi</option><option>Mombasa</option><option>Kisumu</option><option>Nakuru</option></select>
+        <select><option>All Categories</option><option>Cereals</option><option>Vegetables</option><option>Fruits</option><option>Legumes</option></select>
+        <input type="text" placeholder="Search product…" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Product</th><th>Market</th><th>Region</th><th>Price (KES/kg)</th><th>Change</th><th>Date</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Maize</td><td>Wakulima Market</td><td>Nairobi</td><td>58.00</td><td><span class="badge badge-up">▲ 3.5%</span></td><td>2026-04-07</td></tr>
+            <tr><td>Tomatoes</td><td>City Market</td><td>Nairobi</td><td>92.00</td><td><span class="badge badge-down">▼ 8.2%</span></td><td>2026-04-07</td></tr>
+            <tr><td>Beans</td><td>Kongowea Market</td><td>Mombasa</td><td>145.00</td><td><span class="badge badge-stable">→ 0.0%</span></td><td>2026-04-07</td></tr>
+            <tr><td>Potatoes</td><td>Nakuru Market</td><td>Nakuru</td><td>34.50</td><td><span class="badge badge-up">▲ 1.2%</span></td><td>2026-04-07</td></tr>
+            <tr><td>Cabbage</td><td>Kibuye Market</td><td>Kisumu</td><td>22.00</td><td><span class="badge badge-down">▼ 4.5%</span></td><td>2026-04-07</td></tr>
+            <tr><td>Onions</td><td>Wakulima Market</td><td>Nairobi</td><td>78.00</td><td><span class="badge badge-up">▲ 2.1%</span></td><td>2026-04-07</td></tr>
+            <tr><td>Mangoes</td><td>Kongowea Market</td><td>Mombasa</td><td>45.00</td><td><span class="badge badge-up">▲ 12%</span></td><td>2026-04-07</td></tr>
+            <tr><td>Sorghum</td><td>Eldoret Market</td><td>Uasin Gishu</td><td>42.00</td><td><span class="badge badge-stable">→ 0.5%</span></td><td>2026-04-07</td></tr>
+            <tr><td>Sukuma Wiki</td><td>Kangemi Market</td><td>Nairobi</td><td>15.00</td><td><span class="badge badge-down">▼ 6.3%</span></td><td>2026-04-07</td></tr>
+            <tr><td>Sweet Potatoes</td><td>Kibuye Market</td><td>Kisumu</td><td>28.00</td><td><span class="badge badge-up">▲ 0.7%</span></td><td>2026-04-07</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── COMPARE PRICES ── -->
+  <div id="pageCompare" class="page">
+    <div class="main">
+      <span class="back-link" onclick="showPage('pageDashboard')">← Back to Dashboard</span>
+      <div class="page-header"><h2>⚖️ Compare Prices</h2></div>
+      <div class="filters">
+        <select id="compareProduct">
+          <option>Maize</option><option>Tomatoes</option><option>Beans</option><option>Potatoes</option>
+        </select>
+        <button class="btn btn-sm" onclick="renderCompareChart()">Compare</button>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">Maize — Price by Market (KES/kg)</div>
+        <div class="chart-area">
+          <svg class="chart" id="compareChart" viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Market</th><th>Region</th><th>Price (KES/kg)</th><th>vs. Average</th></tr></thead>
+          <tbody>
+            <tr><td>Wakulima Market</td><td>Nairobi</td><td>58.00</td><td><span class="badge badge-stable">avg</span></td></tr>
+            <tr><td>Kongowea Market</td><td>Mombasa</td><td>62.50</td><td><span class="badge badge-down">▲ 7.8%</span></td></tr>
+            <tr><td>Nakuru Market</td><td>Nakuru</td><td>54.00</td><td><span class="badge badge-up">▼ 6.9%</span></td></tr>
+            <tr><td>Eldoret Market</td><td>Uasin Gishu</td><td>49.50</td><td><span class="badge badge-up">▼ 14.7%</span></td></tr>
+            <tr><td>Kibuye Market</td><td>Kisumu</td><td>56.00</td><td><span class="badge badge-stable">▼ 3.4%</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PRICE TRENDS ── -->
+  <div id="pageTrends" class="page">
+    <div class="main">
+      <span class="back-link" onclick="showPage('pageDashboard')">← Back to Dashboard</span>
+      <div class="page-header"><h2>📈 Price Trends</h2></div>
+      <div class="filters">
+        <select><option>Maize</option><option>Tomatoes</option><option>Beans</option></select>
+        <select><option>All Markets</option><option>Wakulima Market</option><option>Kongowea Market</option></select>
+        <input type="date" value="2026-01-01" />
+        <input type="date" value="2026-04-07" />
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">Maize — Price Trend (Jan–Apr 2026)</div>
+        <div class="chart-area">
+          <svg class="chart" id="trendChart" viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PRICE ENTRY ── -->
+  <div id="pagePriceEntry" class="page">
+    <div class="main">
+      <span class="back-link" onclick="showPage('pageDashboard')">← Back to Dashboard</span>
+      <div class="page-header"><h2>➕ Enter Price</h2></div>
+      <div class="form-card">
+        <div class="form-group"><label>Product</label><select><option>Maize</option><option>Tomatoes</option><option>Beans</option><option>Potatoes</option></select></div>
+        <div class="form-group"><label>Market</label><select><option>Wakulima Market</option><option>Kongowea Market</option><option>Nakuru Market</option></select></div>
+        <div class="form-group"><label>Price (KES/kg)</label><input type="text" placeholder="e.g. 58.50" /></div>
+        <div class="form-group"><label>Date</label><input type="date" value="2026-04-07" /></div>
+        <div class="form-group"><label>Notes (optional)</label><input type="text" placeholder="e.g. Post-harvest price" /></div>
+        <button class="btn" onclick="alert('✅ Price recorded successfully!')">Save Price Entry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ALERTS ── -->
+  <div id="pageAlerts" class="page">
+    <div class="main">
+      <span class="back-link" onclick="showPage('pageDashboard')">← Back to Dashboard</span>
+      <div class="page-header"><h2>🔔 Price Alerts</h2></div>
+      <div class="form-card" style="margin-bottom:2rem">
+        <div style="font-family:var(--ff-mono);font-size:.85rem;font-weight:600;color:#555;margin-bottom:1rem">New Alert</div>
+        <div class="form-group"><label>Product</label><select><option>Maize</option><option>Tomatoes</option><option>Beans</option></select></div>
+        <div class="form-group"><label>Condition</label><select><option>Price drops below</option><option>Price rises above</option></select></div>
+        <div class="form-group"><label>Threshold (KES/kg)</label><input type="text" placeholder="e.g. 50" /></div>
+        <button class="btn btn-sm" onclick="alert('✅ Alert created!')">Create Alert</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Product</th><th>Condition</th><th>Threshold</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Maize</td><td>drops below</td><td>KES 50/kg</td><td><span class="badge badge-stable">Active</span></td></tr>
+            <tr><td>Tomatoes</td><td>rises above</td><td>KES 120/kg</td><td><span class="badge badge-up">Triggered</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── REPORTS ── -->
+  <div id="pageReports" class="page">
+    <div class="main">
+      <span class="back-link" onclick="showPage('pageDashboard')">← Back to Dashboard</span>
+      <div class="page-header"><h2>📊 Reports</h2></div>
+      <div class="stats">
+        <div class="stat-card"><div class="stat-label">Products Tracked</div><div class="stat-value">47</div><div class="stat-sub">across 12 categories</div></div>
+        <div class="stat-card"><div class="stat-label">Markets</div><div class="stat-value">23</div><div class="stat-sub">in 8 counties</div></div>
+        <div class="stat-card"><div class="stat-label">Price Entries</div><div class="stat-value">1,284</div><div class="stat-sub">this month</div></div>
+        <div class="stat-card"><div class="stat-label">Active Alerts</div><div class="stat-value">31</div><div class="stat-sub">across all users</div></div>
+      </div>
+      <div class="filters">
+        <select><option>Weekly Report</option><option>Monthly Report</option></select>
+        <select><option>All Products</option><option>Maize</option><option>Tomatoes</option></select>
+        <button class="btn btn-sm">Generate</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Product</th><th>Avg Price</th><th>Min</th><th>Max</th><th>Trend</th></tr></thead>
+          <tbody>
+            <tr><td>Maize</td><td>58.00</td><td>49.50</td><td>65.00</td><td><span class="badge badge-up">▲ Rising</span></td></tr>
+            <tr><td>Tomatoes</td><td>92.00</td><td>75.00</td><td>130.00</td><td><span class="badge badge-down">▼ Falling</span></td></tr>
+            <tr><td>Beans</td><td>145.00</td><td>138.00</td><td>158.00</td><td><span class="badge badge-stable">→ Stable</span></td></tr>
+            <tr><td>Potatoes</td><td>34.50</td><td>30.00</td><td>40.00</td><td><span class="badge badge-up">▲ Rising</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PROFILE ── -->
+  <div id="pageProfile" class="page">
+    <div class="main">
+      <span class="back-link" onclick="showPage('pageDashboard')">← Back to Dashboard</span>
+      <div class="page-header"><h2>👤 My Profile</h2></div>
+      <div class="form-card">
+        <div class="form-group"><label>Full Name</label><input type="text" id="profileName" /></div>
+        <div class="form-group"><label>Email</label><input type="email" id="profileEmail" /></div>
+        <div class="form-group"><label>Role</label><input type="text" id="profileRole" readonly style="background:#f5f5f5" /></div>
+        <div class="form-group"><label>New Password (optional)</label><input type="password" placeholder="Leave blank to keep current" /></div>
+        <button class="btn btn-sm" onclick="alert('✅ Profile updated!')">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ADMIN: USERS ── -->
+  <div id="pageAdminUsers" class="page">
+    <div class="main">
+      <span class="back-link" onclick="showPage('pageDashboard')">← Back to Dashboard</span>
+      <div class="page-header"><h2>👥 Manage Users</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td>Jane Wanjiku</td><td>jane@ampt.ke</td><td>FARMER</td><td><span class="badge badge-up">Active</span></td><td><button class="btn btn-sm" style="background:#c62828" onclick="alert('User deactivated')">Deactivate</button></td></tr>
+            <tr><td>Brian Omondi</td><td>brian@ampt.ke</td><td>AGENT</td><td><span class="badge badge-up">Active</span></td><td><button class="btn btn-sm" style="background:#c62828" onclick="alert('User deactivated')">Deactivate</button></td></tr>
+            <tr><td>Aisha Mwangi</td><td>aisha@ampt.ke</td><td>FARMER</td><td><span class="badge badge-down">Inactive</span></td><td><button class="btn btn-sm" onclick="alert('User activated')">Activate</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ADMIN: PRODUCTS ── -->
+  <div id="pageAdminProducts" class="page">
+    <div class="main">
+      <span class="back-link" onclick="showPage('pageDashboard')">← Back to Dashboard</span>
+      <div class="page-header">
+        <h2>🌾 Manage Products</h2>
+        <button class="btn btn-sm" onclick="alert('Add product form')">+ Add Product</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Product</th><th>Category</th><th>Unit</th><th>Active</th></tr></thead>
+          <tbody>
+            <tr><td>Maize</td><td>Cereals</td><td>kg</td><td>✅</td></tr>
+            <tr><td>Tomatoes</td><td>Vegetables</td><td>kg</td><td>✅</td></tr>
+            <tr><td>Beans</td><td>Legumes</td><td>kg</td><td>✅</td></tr>
+            <tr><td>Potatoes</td><td>Vegetables</td><td>kg</td><td>✅</td></tr>
+            <tr><td>Mangoes</td><td>Fruits</td><td>kg</td><td>✅</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ADMIN: MARKETS ── -->
+  <div id="pageAdminMarkets" class="page">
+    <div class="main">
+      <span class="back-link" onclick="showPage('pageDashboard')">← Back to Dashboard</span>
+      <div class="page-header">
+        <h2>🏪 Manage Markets</h2>
+        <button class="btn btn-sm" onclick="alert('Add market form')">+ Add Market</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Market</th><th>County</th><th>Region</th><th>Active</th></tr></thead>
+          <tbody>
+            <tr><td>Wakulima Market</td><td>Nairobi</td><td>Central</td><td>✅</td></tr>
+            <tr><td>City Market</td><td>Nairobi</td><td>Central</td><td>✅</td></tr>
+            <tr><td>Kongowea Market</td><td>Mombasa</td><td>Coast</td><td>✅</td></tr>
+            <tr><td>Nakuru Market</td><td>Nakuru</td><td>Rift Valley</td><td>✅</td></tr>
+            <tr><td>Kibuye Market</td><td>Kisumu</td><td>Nyanza</td><td>✅</td></tr>
+            <tr><td>Eldoret Market</td><td>Uasin Gishu</td><td>Rift Valley</td><td>✅</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>&copy; 2026 AgriPrice KE — Agricultural Market Price Intelligence</footer>
+</div>
+
+<script>
+  let currentUser = null;
+
+  function showLogin() {
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('registerScreen').style.display = 'none';
+    document.getElementById('appShell').classList.remove('active');
+  }
+
+  function showRegister() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('registerScreen').style.display = 'flex';
+  }
+
+  function login(role, name) {
+    currentUser = { role, name, email: name.toLowerCase().replace(' ', '.') + '@ampt.ke' };
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('registerScreen').style.display = 'none';
+    document.getElementById('appShell').classList.add('active');
+    document.getElementById('navUser').textContent = name + ' | ' + role;
+    document.getElementById('welcomeTitle').innerHTML = 'Welcome, ' + name +
+      ' <span class="role-badge role-' + role + '">' + role + '</span>';
+    document.getElementById('profileName').value = name;
+    document.getElementById('profileEmail').value = currentUser.email;
+    document.getElementById('profileRole').value = role;
+
+    // Role-based visibility
+    document.getElementById('adminSection').style.display = role === 'ADMIN' ? 'block' : 'none';
+    const entryCard = document.getElementById('cardPriceEntry');
+    entryCard.style.display = (role === 'AGENT' || role === 'ADMIN') ? 'flex' : 'none';
+
+    showPage('pageDashboard');
+    renderTrendChart();
+    renderCompareChart();
+  }
+
+  function logout() {
+    currentUser = null;
+    showLogin();
+  }
+
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  // ── Bar chart for compare ──
+  function renderCompareChart() {
+    const svg = document.getElementById('compareChart');
+    if (!svg) return;
+    const data = [
+      { label: 'Wakulima', value: 58 },
+      { label: 'Kongowea', value: 62.5 },
+      { label: 'Nakuru', value: 54 },
+      { label: 'Eldoret', value: 49.5 },
+      { label: 'Kibuye', value: 56 },
+    ];
+    const max = 80; const w = 700; const h = 200; const pad = 40; const gap = 10;
+    const barW = (w - pad * 2 - gap * (data.length - 1)) / data.length;
+    svg.innerHTML = '';
+    // grid lines
+    [20,40,60,80].forEach(v => {
+      const y = h - pad - (v / max) * (h - pad * 1.2);
+      svg.innerHTML += `<line x1="${pad}" y1="${y}" x2="${w-10}" y2="${y}" stroke="#eee" stroke-width="1"/>`;
+      svg.innerHTML += `<text x="${pad - 5}" y="${y + 4}" text-anchor="end" font-size="10" fill="#aaa">${v}</text>`;
+    });
+    data.forEach((d, i) => {
+      const x = pad + i * (barW + gap);
+      const barH = (d.value / max) * (h - pad * 1.2);
+      const y = h - pad - barH;
+      const color = i === 0 ? '#2e7d32' : '#81c784';
+      svg.innerHTML += `<rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="3" fill="${color}"/>`;
+      svg.innerHTML += `<text x="${x + barW/2}" y="${h - 8}" text-anchor="middle" font-size="10" fill="#555">${d.label}</text>`;
+      svg.innerHTML += `<text x="${x + barW/2}" y="${y - 5}" text-anchor="middle" font-size="11" fill="#333" font-weight="600">${d.value}</text>`;
+    });
+  }
+
+  // ── Line chart for trends ──
+  function renderTrendChart() {
+    const svg = document.getElementById('trendChart');
+    if (!svg) return;
+    const prices = [52, 54, 53, 56, 55, 58, 57, 59, 58, 61, 60, 58];
+    const months = ['Jan','','Feb','','Mar','','Apr','','','','',''];
+    const w = 700; const h = 200; const pad = 45;
+    const minV = 45; const maxV = 70;
+    const xStep = (w - pad * 2) / (prices.length - 1);
+    svg.innerHTML = '';
+    // grid
+    [50,55,60,65].forEach(v => {
+      const y = h - pad - ((v - minV) / (maxV - minV)) * (h - pad * 1.3);
+      svg.innerHTML += `<line x1="${pad}" y1="${y}" x2="${w-10}" y2="${y}" stroke="#eee" stroke-width="1"/>`;
+      svg.innerHTML += `<text x="${pad-5}" y="${y+4}" text-anchor="end" font-size="10" fill="#aaa">${v}</text>`;
+    });
+    // line
+    const pts = prices.map((v, i) => {
+      const x = pad + i * xStep;
+      const y = h - pad - ((v - minV) / (maxV - minV)) * (h - pad * 1.3);
+      return `${x},${y}`;
+    }).join(' ');
+    svg.innerHTML += `<polyline points="${pts}" fill="none" stroke="#2e7d32" stroke-width="2.5" stroke-linejoin="round"/>`;
+    // dots & labels
+    prices.forEach((v, i) => {
+      const x = pad + i * xStep;
+      const y = h - pad - ((v - minV) / (maxV - minV)) * (h - pad * 1.3);
+      svg.innerHTML += `<circle cx="${x}" cy="${y}" r="4" fill="#2e7d32"/>`;
+      if (months[i]) svg.innerHTML += `<text x="${x}" y="${h-5}" text-anchor="middle" font-size="10" fill="#aaa">${months[i]}</text>`;
+    });
+  }
+</script>
+</body>
+</html>
